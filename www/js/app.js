@@ -497,6 +497,16 @@ if (window.matchMedia) {
   try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { applyStatusBar(); if (currentScreen.name === "settings") screenSettings(); }); } catch (e) { /* alt */ }
 }
 $("#btnBack").addEventListener("click", goHome);
+/* Kein Zoomen: Doppeltippen (z. B. auf „+“/„−“ oder „Weiter“) und Zwei-Finger-Zoom
+   vergrößern sonst die ganze Seite. Die Schrift wird stattdessen über
+   „Schriftgröße am Beamer“ in den Einstellungen größer. */
+["gesturestart", "gesturechange"].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+let lastTouchEnd = 0;
+document.addEventListener("touchend", e => {
+  const now = Date.now();
+  if (now - lastTouchEnd < 350 && !e.target.closest("input, textarea, select")) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && wantAwake) keepAwake(true);
 });
