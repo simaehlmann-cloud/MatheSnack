@@ -5,7 +5,7 @@
 <widget id="de.mathesnack.app"
         version="1.1.0"
         android-versionCode="10100"
-        ios-CFBundleVersion="10100"
+        ios-CFBundleVersion="10101"
         xmlns="http://www.w3.org/ns/widgets"
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:cdv="http://cordova.apache.org/ns/1.0">
