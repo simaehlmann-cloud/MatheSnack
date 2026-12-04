@@ -45,7 +45,7 @@ function readQr(page, sel) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   const errors = [];
   const watch = page => {
     page.on("pageerror", e => errors.push(String(e)));
@@ -311,10 +311,64 @@ function readQr(page, sel) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await open({ g: 8, t: 1, a: 0, b: 1, seed: 7 });
     await page.click(`text=${L.go}`);
+    await page.waitForSelector(".move-explain .explain-panel .fig", { timeout: 5000 });
+    ok(await page.locator(".move-explain .explain-panel").count() === 2, `[${lang}] Move & Brain erklärt die Bewegung mit zwei Animationen`);
+    await page.click(".move-explain .btn.primary");
     await page.waitForSelector(".cmp", { timeout: 5000 });
     ok(true, `[${lang}] Move & Brain startet`);
     await page.setViewportSize({ width: 400, height: 860 });
   }
+
+  /* ---------- Move & Brain: Zeiten, eigene Aufgaben, Animationen ---------- */
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(APP);
+  await page.evaluate(() => { localStorage.clear(); store.set("lang", "de"); store.set("pro", true); });
+  await page.goto(APP);
+  await page.evaluate(() => screenConfig(8, "teach"));
+  for (let i = 0; i < 7; i++) await page.click('[aria-label="Denkzeit: weniger"]');
+  ok(await page.evaluate(() => moveOpts().ask) === 3 && await page.isDisabled('[aria-label="Denkzeit: weniger"]'), "Move & Brain: Denkzeit in Sekunden einstellbar (min. 3 s)");
+  await page.click('[aria-label="Lösung zeigen: weniger"]');
+  await page.click('[aria-label="Lösung zeigen: weniger"]');
+  await page.click('[aria-label="Lösung zeigen: weniger"]');
+  await page.click("#btnMoveOwn");
+  await page.fill("#ownTfText", "Ein Würfel hat 7 Ecken");
+  await page.click('.own-sec >> nth=0 >> [role="radio"] >> nth=1');
+  await page.click("#ownTfAdd");
+  await page.fill("#ownExText", "Dreimal klatschen");
+  await page.selectOption("#ownExAnim", "jack");
+  ok(await page.locator(".own-preview .fig").count() === 1, "Editor zeigt die gewählte Animation als Vorschau");
+  await page.click("#ownExAdd");
+  const own = await page.evaluate(() => moveOwn());
+  ok(own.tf.length === 1 && own.tf[0].v === false && own.ex.length === 1 && own.ex[0].anim === "jack", "Eigene Aufgabe und eigener Bewegungsauftrag gespeichert");
+  await page.click("text=‹ Zurück zu Move & Brain");
+  await page.selectOption("#fMoveSrc", "2");
+  ok((await page.textContent(".card >> nth=2")).includes("Wahr oder falsch: 1"), "Einstellungsseite zählt die eigenen Aufgaben");
+  await page.evaluate(() => { setMoveOpt("builtin", false); playGame({ g: 8, t: 0, a: 0, b: 2, seed: 9 }, { beamer: true }); });
+  await page.click("text=Los geht's");
+  await page.click(".move-explain .btn.primary");
+  await page.waitForSelector(".move-big >> text=Ein Würfel hat 7 Ecken", { timeout: 5000 });
+  ok(true, "Nur eigene Aufgaben: eigene Aussage erscheint");
+  const t0 = Date.now();
+  await page.waitForSelector(".move-reveal.no", { timeout: 6000 });
+  const askMs = Date.now() - t0;
+  ok(askMs < 4200, `Lösung kommt nach der eingestellten Denkzeit (${askMs} ms)`);
+  await page.waitForSelector(".move-ex-text >> text=Dreimal klatschen", { timeout: 5000 });
+  ok(await page.locator(".move-ex .fig").count() >= 1, "Eigener Bewegungsauftrag mit Animation");
+  await page.keyboard.press("p");
+  ok((await page.textContent(".move-stage .row")).includes("Fortsetzen") && await page.evaluate(() => document.querySelector(".move-stage").classList.contains("paused")), "Taste P pausiert die Bewegungspause");
+  await page.click("text=Beenden");
+  ok(await page.isVisible("text=Geschafft!"), "Bewegungspause lässt sich beenden");
+  await page.evaluate(() => clearLocalData());
+  await page.click(".dlg-box .btn.primary");
+  ok(await page.evaluate(() => moveOwn().tf.length === 1 && moveOpts().ask === 10), "Daten löschen: Einstellungen zurückgesetzt, eigene Aufgaben bleiben");
+  const rm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+  const rp = await rm.newPage(); watch(rp);
+  await rp.goto(APP);
+  await rp.evaluate(() => { store.set("lang", "de"); playGame({ g: 8, t: 0, a: 0, b: 0, seed: 3 }, { beamer: true }); });
+  await rp.click(".center-stage .btn.primary.xl");
+  ok(await rp.locator(".explain-panel .figbox.strip").count() === 2, "„Bewegung reduzieren“: Bilderreihe statt Animation");
+  await rm.close();
+  await page.setViewportSize({ width: 400, height: 860 });
 
   /* ---------- Stationskarten als PDF ---------- */
   await page.goto(APP);

@@ -22,7 +22,7 @@ function info(msg) { console.log("✓ " + msg); }
 const index = R("www/index.html"), config = R("config.xml");
 const core = R("www/js/core.js");
 const scripts = [...index.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => s !== "cordova.js");
-const ORDER = ["core", "i18n", "content", "qr", "jsqr", "games", "shop", "pdf", "teacher", "app"];
+const ORDER = ["core", "i18n", "content", "qr", "jsqr", "move", "games", "shop", "pdf", "teacher", "app"];
 ok(JSON.stringify(scripts) === JSON.stringify(ORDER.map(f => `js/${f}.js`)), "index.html bindet die Skripte in falscher Reihenfolge ein: " + scripts.join(", "));
 ok(index.indexOf('<script src="cordova.js"></script>') > index.indexOf("js/app.js"), "cordova.js muss nach den App-Skripten stehen");
 for (const s of scripts) {
@@ -100,13 +100,13 @@ const sandbox = {
   document: { documentElement: { lang: "de", setAttribute() {} }, createElement: () => ({ setAttribute() {}, append() {}, addEventListener() {}, classList: { add() {} }, style: {} }), createElementNS: () => ({ setAttribute() {}, append() {} }), createTextNode: () => ({}) }
 };
 vm.createContext(sandbox);
-const code = ["core", "i18n", "content", "qr", "games", "shop"].map(f => R(`www/js/${f}.js`)).join("\n") +
-  "\n;this.__api = { encodeCode, decodeCode, makeRng, makeItems, TOPICS, GAMES, validConfig, bingoSetup, rallyeSetup, makeFleet, statementText, setLang, t, I18N, BANK_DE, BANK_EN, WORDS, num, QR, shareUrl, getLang: () => LANG };";
+const code = ["core", "i18n", "content", "qr", "move", "games", "shop"].map(f => R(`www/js/${f}.js`)).join("\n") +
+  "\n;this.__api = { encodeCode, decodeCode, makeRng, makeItems, TOPICS, GAMES, validConfig, bingoSetup, rallyeSetup, makeFleet, statementText, setLang, t, I18N, BANK_DE, BANK_EN, WORDS, num, QR, shareUrl, getLang: () => LANG, ANIMS, MOVE_ANIMS, MOVE_LIST_ANIMS, poseAt, moveOpts, moveOwn, moveDeck };";
 vm.runInContext(code, sandbox);
 const A = sandbox.__api;
 
 /* Übersetzungen: jeder benutzte Schlüssel in beiden Sprachen, gleiche Form */
-const src = ["app", "games", "teacher", "shop", "pdf", "content"].map(f => R(`www/js/${f}.js`)).join("\n");
+const src = ["app", "move", "games", "teacher", "shop", "pdf", "content"].map(f => R(`www/js/${f}.js`)).join("\n");
 const used = new Set();
 for (const m of src.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"/g)) if (!m[1].endsWith(".")) used.add(m[1]);
 for (const m of src.matchAll(/t\(\[([^\]]+)\]/g)) m[1].match(/"([^"]+)"/g).forEach(x => used.add(x.slice(1, -1)));
@@ -114,6 +114,7 @@ for (const m of src.matchAll(/t\(d > 0 \? "([^"]+)" : "([^"]+)"/g)) { used.add(m
 for (const m of src.matchAll(/setting\("([^"]+)"/g)) used.add(m[1]);
 A.GAMES.forEach(g => { used.add("g." + g.key); used.add("g." + g.key + ".desc"); used.add("tip." + g.key); if (!g.free) used.add("pro.what." + g.key); });
 A.TOPICS.forEach(tp => { used.add("topic." + tp.k); used.add("grade." + tp.k); });
+A.MOVE_ANIMS.forEach(k => used.add("move.anim." + k));
 const de = A.I18N.de, en = A.I18N.en;
 for (const k of used) ok(k in de && k in en, `Übersetzung fehlt: ${k} (${!(k in de) ? "de" : ""}${!(k in en) ? " en" : ""})`);
 for (const k of Object.keys(de)) {
@@ -266,6 +267,32 @@ for (const [lo, hi] of [[-5, 5], [0, 10]]) for (let i = 0; i < 200; i++) {
   }));
 }
 info("Bingo, Rallye und Schiffe haben für jedes Thema genug Material, Rallye sprachunabhängig");
+
+/* Move & Brain: Animationen, eingebaute Aufträge, gespeicherte Einstellungen */
+for (const [name, an] of Object.entries(A.ANIMS)) {
+  ok(an.dur > 0 && Array.isArray(an.still) && an.still.length >= 2, `Animation ${name}: Dauer oder Bilderreihe fehlt`);
+  if (an.hand) continue;
+  ok(an.frames[0][0] === 0 && an.frames[an.frames.length - 1][0] === 100, `Animation ${name}: Schlüsselbilder müssen 0 % bis 100 % abdecken`);
+  an.frames.forEach(([p], i) => ok(i === 0 || p > an.frames[i - 1][0], `Animation ${name}: Schlüsselbilder nicht aufsteigend`));
+  for (const p of [0, 13, 50, 77, 100]) {
+    const P = A.poseAt(an, p);
+    ok(Object.values(P).every(Number.isFinite), `Animation ${name}: Pose bei ${p} % ungültig`);
+    ok(P.x >= 20 && P.x <= (an.scene === "chair" ? 180 : 100) && P.y >= 80 && P.y <= 125, `Animation ${name}: Figur verlässt das Bild bei ${p} %`);
+  }
+}
+ok(A.MOVE_ANIMS.every(k => A.ANIMS[k]), "Auswahl der Bewegungs-Animationen nennt unbekannte Animation");
+ok(A.MOVE_LIST_ANIMS.length === de["move.list"].length && A.MOVE_LIST_ANIMS.every(k => !k || A.ANIMS[k]), "Jeder eingebaute Bewegungsauftrag braucht eine (gültige) Animation in MOVE_LIST_ANIMS");
+mem["mathesnack.move.opts"] = JSON.stringify({ ask: 999, show: -4, ex: "x", src: 7, intro: false });
+const mo = A.moveOpts();
+ok(mo.ask === 60 && mo.show === 2 && mo.ex === 15 && mo.src === 0 && mo.intro === false && mo.builtin === true, "Move & Brain: kaputte Zeiteinstellungen werden nicht abgefangen: " + JSON.stringify(mo));
+mem["mathesnack.move.own"] = JSON.stringify({ tf: [{ s: "  3 · 4 =   12 ", v: 1 }, { s: "" }, null], cmp: [{ l: "a", r: "" }, { l: "1/2", r: "0,4", m: "x" }], ex: [{ s: "Klatschen", anim: "gibtsnicht" }], junk: 1 });
+const mw = A.moveOwn();
+ok(mw.tf.length === 1 && mw.tf[0].s === "3 · 4 = 12" && mw.tf[0].v === true && mw.cmp.length === 1 && mw.cmp[0].m === "l" && mw.ex.length === 1 && mw.ex[0].anim === "", "Move & Brain: eigene Aufgaben werden nicht sauber gelesen: " + JSON.stringify(mw));
+delete mem["mathesnack.move.opts"]; delete mem["mathesnack.move.own"];
+const deck = A.moveDeck([1, 2, 3], A.makeRng(5));
+const drawn = [...Array(30)].map(deck);
+ok(drawn.every((v, i) => i === 0 || v !== drawn[i - 1]) && [0, 3, 6].every(i => new Set(drawn.slice(i, i + 3)).size === 3), "Move & Brain: Stapel wiederholt Aufgaben zu früh");
+info(`Move & Brain: ${Object.keys(A.ANIMS).length} Animationen, ${A.MOVE_LIST_ANIMS.length} Bewegungsaufträge, Einstellungen robust`);
 
 /* Bezahlgrenze */
 const free = A.GAMES.filter(g => g.free).map(g => g.key).sort().join(",");

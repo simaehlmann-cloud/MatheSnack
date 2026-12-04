@@ -8,7 +8,7 @@ als Bewegungspause mit Mathe.
 Reine App für iOS und Android (Cordova), Deutsch und Englisch – offline, ohne
 Server, ohne Konto, ohne Tracking. Aufbau und Workflows folgen Drawmory.
 
-Version 1.0.0 · versionCode 10000 · iOS-Build 10000
+Version 1.1.0 · versionCode 10100 · iOS-Build 10100
 
 ## Spiele
 
@@ -22,7 +22,7 @@ Version 1.0.0 · versionCode 10000 · iOS-Build 10000
 | 🎯 Kopfrechen-Bingo | Beamer zieht, jede Karte anders, App prüft „Bingo!“ | Lehrkraft-Paket |
 | 🚢 Schiffe versenken | Klasse gegen Lehrkraft, allein oder zu zweit | Lehrkraft-Paket |
 | 🏃 Stationen-Rallye | QR-Karten als PDF, Lösungswort sammeln | Lehrkraft-Paket |
-| 🤸 Move & Brain | „wahr → aufstehen“, „was ist mehr → Arm heben“ | Lehrkraft-Paket |
+| 🤸 Move & Brain | „wahr → hinter den Stuhl“, „was ist mehr → Hand hoch“, eigene Aufgaben, Animationen | Lehrkraft-Paket |
 
 **Für Schülerinnen und Schüler ist alles kostenlos:** Jeder gescannte oder
 eingetippte Code spielt sich frei, „Selbst üben“ ebenso. Das Lehrkraft-Paket
@@ -76,7 +76,8 @@ www/                    die App (wird in die Cordova-Hülle kopiert)
   js/core.js            Version, Link-Ziel, Zufall, Spielcode, Zahlformat, Töne
   js/i18n.js            Deutsch/Englisch und mathematische Schreibweise
   js/content.js         Themen, Generatoren, Aufgabenbank DE/EN, Graphen
-  js/games.js           die neun Spiele
+  js/move.js            Move & Brain: Strichfiguren-Animationen, Zeiten, eigene Aufgaben
+  js/games.js           die übrigen Spiele
   js/shop.js            Lehrkraft-Paket (In-App-Kauf) und Probestarts
   js/pdf.js             Stationskarten als PDF
   js/teacher.js         Lehrkraft: Einstellen, QR präsentieren, Spielleitung
@@ -90,7 +91,7 @@ config.xml              Cordova-Konfiguration (iOS und Android)
 make-icons.py           erzeugt alle Icons (läuft auch in den Workflows)
 res/                    Icons, Startbild, Privacy-Manifest
 validate.js             statische Prüfung (~120 000 Prüfungen)
-smoketest.js            Ablauftest im Browser (67 Abläufe, inkl. Kauf mit Test-Store)
+smoketest.js            Ablauftest im Browser (93 Abläufe, inkl. Kauf mit Test-Store)
 .github/workflows/      Android (APK/AAB) und iOS (TestFlight)
 TESTFLIGHT.md           Schritt für Schritt bis TestFlight
 ```

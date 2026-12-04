@@ -117,6 +117,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .cfg-head p{margin:2px 0 0;color:var(--muted)}
 .card{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
 .form{display:grid;gap:14px}
+.card+.card{margin-top:12px}
 .field{display:grid;gap:6px}
 .field>span{font-weight:700;font-size:15px}
 .select,.numinput{width:100%;min-height:50px;border:2px solid var(--line);border-radius:var(--r-sm);background:var(--card2);padding:10px 12px;font-size:17px}
@@ -306,6 +307,81 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .move-reveal.yes{color:var(--good)}
 .move-reveal.no{color:var(--bad)}
 .leader-wide .hud .pill{font-size:calc(clamp(15px,2vw,22px) * var(--beam))}
+.move-rules{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rule-chip{display:flex;align-items:center;gap:10px;background:var(--accent-soft);border-radius:var(--r);padding:6px 12px;font-size:calc(clamp(15px,2.2vw,24px) * var(--beam));line-height:1.2}
+.rule-chip.yes{background:var(--good-soft)}
+.rule-chip.no{background:var(--bad-soft)}
+.rule-chip strong{display:block;font-weight:900}
+.rule-chip.yes strong{color:var(--good)}
+.rule-chip.no strong{color:var(--bad)}
+.rule-chip small{display:block;font-size:.8em;font-weight:700}
+.rule-chip .figbox{flex:0 0 auto;width:calc(clamp(56px,8vw,96px) * var(--beam))}
+.rule-chip .figbox.still .fig{max-height:calc(76px * var(--beam))}
+.move-reveal.with-fig{display:flex;align-items:center;justify-content:center;gap:16px;text-align:left}
+.move-reveal.with-fig .figbox{width:calc(clamp(70px,10vw,130px) * var(--beam));flex:0 0 auto}
+.move-ex{display:grid;grid-template-columns:minmax(140px,34%) 1fr;gap:24px;align-items:center;width:100%;text-align:left}
+.move-ex .figbox{width:100%;max-width:calc(340px * var(--beam));justify-self:center}
+.move-ex .figbox.strip{max-width:none}
+.move-ex-text{font-size:.62em;line-height:1.2}
+.move-ex:has(> .move-ex-text:only-child){grid-template-columns:1fr;text-align:center}
+@media (max-width:700px){.move-ex{grid-template-columns:1fr;text-align:center}.move-ex .figbox{max-width:220px}}
+.move-stage.paused .fig *{animation-play-state:paused!important}
+.move-explain h2{font-size:calc(clamp(24px,3.4vw,40px) * var(--beam))}
+.explain-start{font-weight:800;font-size:calc(20px * var(--beam));margin:0}
+.explain-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%;max-width:980px}
+.explain-panel{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:3px solid var(--line);border-radius:var(--r);padding:14px;font-size:calc(18px * var(--beam))}
+.explain-panel.yes{border-color:var(--good)}
+.explain-panel.no{border-color:var(--bad)}
+.explain-panel strong{font-size:1.5em;font-weight:900}
+.explain-panel.yes strong{color:var(--good)}
+.explain-panel.no strong{color:var(--bad)}
+.explain-panel .figbox{width:100%;max-width:calc(330px * var(--beam))}
+.explain-panel .fig{width:auto;max-width:100%;max-height:min(32vh,calc(260px * var(--beam)));margin:0 auto}
+.move-ex .fig{width:auto;max-width:100%;max-height:44vh;margin:0 auto}
+.move-ex .strip .fig{max-height:30vh}
+.explain-mix{font-weight:700;background:var(--accent-soft);border-radius:var(--r-sm);padding:10px 14px;margin:0}
+
+/* Strichfiguren (Move & Brain) */
+.figbox{display:block}
+.figbox.strip{display:flex;align-items:center;gap:4px}
+.strip-frame{flex:1 1 0;min-width:0}
+.strip-arrow{color:var(--muted);font-weight:900}
+.fig{display:block;width:100%;height:auto;overflow:visible}
+.fig line,.fig path{fill:none;stroke:var(--text);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.fig .floor{stroke:var(--line);stroke-width:3}
+.fig .chair line{stroke:var(--warn);stroke-width:6}
+.fig .head{fill:var(--card);stroke:var(--text);stroke-width:5}
+.fig .eye,.fig .hand{fill:var(--text);stroke:none}
+.fig .mouth,.fig .hair{stroke-width:2.5}
+.fig .far{opacity:.4}
+.fig .hl line{stroke:var(--accent)}
+.fig .hl .hand{fill:var(--accent)}
+.fig .fx{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.5}
+.fig.hand line{stroke-width:11}
+.fig.hand .finger{stroke-width:11;vector-effect:non-scaling-stroke}
+.fig.hand .palm{fill:var(--card);stroke:var(--text);stroke-width:5}
+.fig.hand .thumb{stroke:var(--accent);stroke-width:12;vector-effect:non-scaling-stroke}
+.fig g{transform-box:view-box;transform-origin:0 0}
+
+/* Move & Brain: Zeiten und eigene Aufgaben */
+.card-title{margin:0;font-size:18px}
+.stp-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.stp-row>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.stp-box{flex:0 0 auto}
+.stp-box{display:flex;align-items:center;gap:6px}
+.btn.stp{min-width:48px;padding:6px 0;font-size:22px;line-height:1}
+.stp-val{min-width:58px;text-align:center;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+.ownlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ownlist li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 6px 6px 12px;overflow-wrap:anywhere}
+.ownlist li.muted{padding:10px 12px}
+.own-del{flex:0 0 auto;min-width:44px}
+.ownlist .good{color:var(--good)}
+.ownlist .bad{color:var(--bad)}
+.own-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+@media (max-width:480px){.own-pair{grid-template-columns:1fr}.own-pair>span{text-align:center}}
+.own-anim{display:grid;grid-template-columns:1fr 110px;gap:12px;align-items:center}
+.own-preview{min-height:80px;display:grid;place-items:center;text-align:center}
+.own-preview .figbox{width:100%}
 
 /* QR präsentieren */
 .present{display:grid;grid-template-columns:minmax(0,auto) minmax(260px,1fr);gap:24px;align-items:center}
@@ -396,6 +472,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <script src="js/content.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/jsqr.js"></script>
+<script src="js/move.js"></script>
 <script src="js/games.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/pdf.js"></script>

@@ -81,6 +81,7 @@ function screenConfig(gi, mode) {
       h("span", { class: "gicon", "aria-hidden": "true" }, g.icon),
       h("div", null, h("h2", null, g.name), h("p", null, g.desc))),
       h("div", { class: "card form" }, fields),
+      g.key === "move" && mode === "teach" ? moveConfigExtras(() => screenConfig(gi, mode)) : null,
       mode === "teach" ? h("p", { class: "hint" }, "💡 " + t("tip." + g.key)) : null,
       actions);
   }, { title: g.name });

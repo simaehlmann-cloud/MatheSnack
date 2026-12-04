@@ -287,7 +287,7 @@ function leaveStudentMode() {
    beliebig zurücksetzen bzw. der Modus ohne PIN verlassen. */
 function clearLocalData() {
   confirmDialog(t("set.data.confirm"), () => {
-    const keep = k => /^mathesnack\.(pro|trial\.|studentMode|studentPin|lang|theme)/.test(k);
+    const keep = k => /^mathesnack\.(pro|trial\.|studentMode|studentPin|lang|theme|move\.own$)/.test(k);
     try {
       Object.keys(localStorage).filter(k => k.startsWith("mathesnack.") && !keep(k)).forEach(k => localStorage.removeItem(k));
       Object.keys(sessionStorage).filter(k => k.startsWith("bingo.")).forEach(k => sessionStorage.removeItem(k));
