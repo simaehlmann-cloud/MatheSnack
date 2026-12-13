@@ -3,7 +3,7 @@
    Einstellungen, Zufallssamen). Kein Server, keine Konten, keine Analyse. */
 "use strict";
 
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 
 /* Ziel der QR-Codes. Ist MatheSnack installiert, öffnet die Kamera den Link
    direkt in der App (iOS: Universal Link, Plugin mathesnack-links).
@@ -88,7 +88,20 @@ function normalizeCode(text) {
 }
 /* Liefert {g, t, a, b, seed} oder null. Prüft Version, Prüfsumme und
    ob Spiel und Thema in dieser App-Version existieren. */
-function decodeCode(text) {
+function decodeCode(text) { return codeInfo(text).cfg; }
+/* Wie decodeCode, sagt aber auch, warum ein Code nicht passt:
+   reason "bad"    – Tippfehler oder kein MatheSnack-Code
+   reason "update" – Code ist echt (Prüfsumme stimmt), stammt aber aus einer
+                     neueren App-Version (neues Spiel, neues Thema) */
+function codeInfo(text) {
+  const raw = rawDecode(text);
+  if (!raw) return { cfg: null, reason: "bad" };
+  if (raw.newer) return { cfg: null, reason: "update" };
+  /* Prüfsumme stimmt, aber Spiel/Thema/Einstellung unbekannt: fast sicher neuer */
+  if (!validConfig(raw.cfg)) return { cfg: null, reason: "update" };
+  return { cfg: raw.cfg, reason: "" };
+}
+function rawDecode(text) {
   const c = normalizeCode(text);
   if (c.length !== 15) return null;
   let bits = "";
@@ -103,11 +116,10 @@ function decodeCode(text) {
   const seedBytes = bytes.slice(0, 3);
   const m = whiten(seedBytes);
   const raw = bytes.slice(3, 8).map((b, i) => b ^ m[i]);
-  if (raw[0] !== CODE_VERSION) return null;
   if (checksum([...seedBytes, ...raw]) !== bytes[8]) return null;
-  const cfg = { g: raw[1], t: raw[2], a: raw[3], b: raw[4], seed: (seedBytes[0] << 16) | (seedBytes[1] << 8) | seedBytes[2] };
-  if (!validConfig(cfg)) return null;
-  return cfg;
+  if (raw[0] > CODE_VERSION) return { newer: true };
+  if (raw[0] !== CODE_VERSION) return null;
+  return { cfg: { g: raw[1], t: raw[2], a: raw[3], b: raw[4], seed: (seedBytes[0] << 16) | (seedBytes[1] << 8) | seedBytes[2] } };
 }
 function codeGroups(code) { return code.replace(/(.{5})(?=.)/g, "$1-"); }
 function shareUrl(cfg) { return SHARE_BASE + "#s=" + encodeCode(cfg); }
@@ -254,6 +266,10 @@ async function keepAwake(on) {
     if (on && "wakeLock" in navigator && !wakeLock) {
       wakeLock = await navigator.wakeLock.request("screen");
       wakeLock.addEventListener("release", () => { wakeLock = null; });
-    } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } else if (!on && wakeLock) {
+      /* sofort vergessen: ein gleich folgendes keepAwake(true) (nächster
+         Bildschirm) fordert sonst keine neue Sperre an */
+      const old = wakeLock; wakeLock = null; await old.release();
+    }
   } catch (e) { wakeLock = null; }
 }

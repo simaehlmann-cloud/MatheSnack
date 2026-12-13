@@ -560,6 +560,7 @@ function playMove(ctx) {
   skipBtn.addEventListener("click", () => { if (!paused) advance(); });
   stopBtn.addEventListener("click", stop);
   ctx.onLeave(() => { running = false; cleanup(); });
+  if (typeof setGuard === "function") setGuard(() => running);
 
   const start = () => countdownThen(ctx.root, t("move.ready"), () => {
     keepAwake(true);

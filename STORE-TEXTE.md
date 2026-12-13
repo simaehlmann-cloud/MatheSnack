@@ -32,7 +32,7 @@ kopfrechnen,einmaleins,unterricht,lehrer,schule,klasse,stundeneinstieg,bewegung,
 ```
 MatheSnack bringt Schwung in den Stundenbeginn. Die Lehrkraft wählt ein Spiel und ein Thema, zeigt den QR-Code am Beamer – und die Klasse scannt und spielt sofort auf den eigenen Geräten. Alle bekommen dieselben Aufgaben.
 
-SPIELE
+PER QR-CODE – JEDE/R SPIELT IN DER APP
 • Kopfrechen-Sprint – so viele Aufgaben wie möglich, bevor die Zeit abläuft
 • Fehlersuche – welche Rechnungen sind falsch?
 • Memory – Aufgabe und Ergebnis als Paar finden
@@ -41,7 +41,13 @@ SPIELE
 • Kopfrechen-Bingo – der Beamer zeigt Aufgaben, jede Karte ist anders
 • Schiffe versenken – Koordinaten ansagen und treffen
 • Stationen-Rallye – QR-Karten im Raum, jede Station liefert einen Buchstaben des Lösungsworts
+
+AM BEAMER – ALLE MACHEN MIT, AUCH OHNE SCHÜLERGERÄTE
+• Kopfrechen-Runde – Aufgaben am Beamer, Antworten auf dem Zettel, Auflösung mit Bewegung
+• Bingo mit Papierkarten – jede gedruckte Karte ist anders, die App prüft sie über die Nummer
 • Move & Brain – Bewegungspause mit Mathe am Beamer
+• Schiffe versenken – Klasse gegen Lehrkraft
+• Zettelvorlagen als PDF – Antwortzettel und leere Bingo-Karten zum Kopieren
 
 THEMEN
 Einmaleins und Teilen, ganze Zahlen, Brüche und Dezimalzahlen, Prozentrechnung, Potenzen und Wurzeln, Terme, lineare Gleichungen, lineare und quadratische Funktionen sowie Aufgabenbanken für die Klassen 7 bis 10.
@@ -95,7 +101,7 @@ mental maths,times tables,classroom,teacher,school,lesson starter,warm up,bingo,
 ```
 MatheSnack gets your lesson off to a lively start. The teacher picks a game and a topic and shows the QR code on the projector – the class scans it and plays straight away on their own devices. Everyone gets the same questions.
 
-GAMES
+VIA QR CODE – EVERYONE PLAYS IN THE APP
 • Mental Maths Sprint – as many questions as possible before time runs out
 • Spot the Mistake – which calculations are wrong?
 • Memory – match each question with its answer
@@ -104,7 +110,13 @@ GAMES
 • Mental Maths Bingo – the projector shows questions, every card is different
 • Battleships – call out coordinates and hit the ships
 • Station Rally – QR cards around the room, each station gives one letter of the secret word
+
+ON THE PROJECTOR – EVERYONE JOINS IN, NO STUDENT DEVICES NEEDED
+• Mental Maths Round – questions on the projector, answers on paper, solutions with movement
+• Bingo with paper cards – every printed card is different, the app checks it by its number
 • Move & Brain – a maths movement break on the projector
+• Battleships – class against teacher
+• Printable sheets as PDF – answer sheets and blank bingo cards to photocopy
 
 TOPICS
 Times tables and division, integers, fractions and decimals, percentages, powers and roots, expressions, linear equations, linear and quadratic functions, plus question banks for grades 7 to 10.
@@ -127,6 +139,30 @@ MatheSnack is available in German and English, in light and dark mode.
 **Privacy Policy URL:** `https://simaehlmann-cloud.github.io/MatheSnack/datenschutz-en.html`
 
 ---
+
+## Was ist neu in 1.2 (App Store „Neue Funktionen“ / TestFlight „Was testen“)
+
+**Deutsch**
+```
+• Neu: Kopfrechen-Runde am Beamer – alle rechnen auf dem Zettel mit, Auflösung mit Bewegung
+• Neu: Bingo mit Papierkarten – jede Karte anders, Prüfung per Kartennummer
+• Neu: Zettelvorlagen als PDF (Antwortzettel, leere Bingo-Karten)
+• QR-Code präsentieren: Aufgaben & Lösungen zum Besprechen, Zeit für die Klasse
+• Spielauswahl übersichtlicher: per QR-Code oder am Beamer
+• Schnelles Tippen in Sprint und Memory geht nicht mehr verloren
+• Weitere Verbesserungen und Fehlerbehebungen
+```
+
+**English**
+```
+• New: Mental Maths Round on the projector – everyone works on paper, solutions with movement
+• New: Bingo with paper cards – every card different, checked by card number
+• New: printable sheets as PDF (answer sheets, blank bingo cards)
+• Presenting a QR code: questions & solutions for discussion, class timer
+• Clearer game choice: via QR code or on the projector
+• Fast taps in Sprint and Memory are no longer lost
+• Further improvements and bug fixes
+```
 
 ## Bildschirmfotos
 

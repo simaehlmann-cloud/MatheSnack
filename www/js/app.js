@@ -5,6 +5,18 @@
 /* ---------- Navigation ---------- */
 let leaveFns = [];
 let currentScreen = { name: "home", redraw: null };
+/* Laufende Spielleitung am Beamer (Bingo, Kopfrechen-Runde, Move & Brain …):
+   „‹ Start“ und die Android-Zurück-Taste fragen vorher nach, damit ein
+   versehentlicher Tipp die Runde nicht abbricht. Der Bildschirm meldet
+   über setGuard(() => true/false), ob gerade etwas läuft. */
+let leaveGuard = null;
+function setGuard(fn) { leaveGuard = fn; }
+function guardedHome() {
+  let busy = false;
+  try { busy = !!(leaveGuard && leaveGuard()); } catch (e) { busy = false; }
+  if (busy) confirmDialog(t("leave.confirm"), () => { setTimeout(goHome, 0); });
+  else goHome();
+}
 function onLeave(fn) { leaveFns.push(fn); }
 function runLeave() { const f = leaveFns; leaveFns = []; f.forEach(fn => { try { fn(); } catch (e) { /* weiter */ } }); }
 
@@ -12,6 +24,7 @@ function runLeave() { const f = leaveFns; leaveFns = []; f.forEach(fn => { try {
 function go(render, opt = {}) {
   runLeave();
   closeDialog();
+  leaveGuard = null;
   const view = $("#view");
   view.replaceChildren();
   /* Ausgeblendete Teile (null/false) nicht als Text „null“ einfügen */
@@ -313,10 +326,10 @@ function screenEnterCode(prefill) {
       msg.textContent = "";
     });
     const submit = () => {
-      const cfg = decodeCode(inp.value);
-      if (cfg) { playGame(cfg); return; }
+      const info = codeInfo(inp.value);
+      if (info.cfg) { playGame(info.cfg); return; }
       const n = normalizeCode(inp.value).length;
-      msg.textContent = n !== 15 ? t("code.length", { n }) : t("code.wrong");
+      msg.textContent = n !== 15 ? t("code.length", { n }) : info.reason === "update" ? t("code.update") : t("code.wrong");
       inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
       vibrate(60);
     };
@@ -373,10 +386,11 @@ function screenResult(cfg, res) {
 /* ---------- QR-Scanner ----------
    Kamerabild im WebView, Erkennung mit jsQR auf dem Gerät. Kein Bild
    verlässt das Gerät. Fallback: Foto aufnehmen oder Code eintippen. */
+/* true: Spiel startet · "update": Code aus neuerer App-Version · false: fremder Code */
 function handleScanned(text) {
-  const cfg = decodeCode(text);
-  if (cfg) { vibrate(40); sfx("ok"); playGame(cfg); return true; }
-  return false;
+  const info = codeInfo(text);
+  if (info.cfg) { vibrate(40); sfx("ok"); playGame(info.cfg); return true; }
+  return info.reason === "update" ? "update" : false;
 }
 async function androidCameraPermission() {
   const p = window.cordova && window.cordova.plugins && window.cordova.plugins.permissions;
@@ -414,8 +428,9 @@ function openScanner() {
         const img = cx.getImageData(0, 0, cv.width, cv.height);
         const res = window.jsQR ? jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" }) : null;
         if (res && res.data) {
-          if (handleScanned(res.data)) { stop(); return; }
-          if (Date.now() - lastBad > 2500) { lastBad = Date.now(); status.textContent = t("scan.notOurs"); }
+          const hit = handleScanned(res.data);
+          if (hit === true) { stop(); return; }
+          if (Date.now() - lastBad > 2500) { lastBad = Date.now(); status.textContent = hit === "update" ? t("code.update") : t("scan.notOurs"); }
         }
       }
       raf = requestAnimationFrame(scanFrame);
@@ -455,8 +470,9 @@ function openScanner() {
           if (res && res.data) { found = res.data; break; }
         }
         fileIn.value = "";
-        if (found && handleScanned(found)) { stop(); return; }
-        status.textContent = found ? t("scan.notOurs") : t("scan.noneInPhoto");
+        const hit = found ? handleScanned(found) : false;
+        if (hit === true) { stop(); return; }
+        status.textContent = hit === "update" ? t("code.update") : found ? t("scan.notOurs") : t("scan.noneInPhoto");
       };
       img.onerror = () => { status.textContent = t("scan.photoFailed"); };
       img.src = url;
@@ -482,11 +498,11 @@ window.handleOpenURL = function (url) {
 };
 function openLink(u) {
   if (!/[#&?]s=/.test(u)) return false;
-  const cfg = decodeCode(u);
-  if (cfg) { playGame(cfg); return true; }
+  const info = codeInfo(u);
+  if (info.cfg) { playGame(info.cfg); return true; }
   const m = u.match(/[#&?]s=([0-9A-Za-z\-]+)/);
   screenEnterCode(m ? m[1] : "");
-  toast(t("code.invalidLink"));
+  toast(info.reason === "update" ? t("code.update") : t("code.invalidLink"), 4000);
   return true;
 }
 
@@ -496,15 +512,18 @@ applyBeam();
 if (window.matchMedia) {
   try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { applyStatusBar(); if (currentScreen.name === "settings") screenSettings(); }); } catch (e) { /* alt */ }
 }
-$("#btnBack").addEventListener("click", goHome);
-/* Kein Zoomen: Doppeltippen (z. B. auf „+“/„−“ oder „Weiter“) und Zwei-Finger-Zoom
-   vergrößern sonst die ganze Seite. Die Schrift wird stattdessen über
-   „Schriftgröße am Beamer“ in den Einstellungen größer. */
+$("#btnBack").addEventListener("click", guardedHome);
+/* Kein Zoomen: Doppeltippen und Zwei-Finger-Zoom vergrößern sonst die ganze
+   Seite. Die Schrift wird stattdessen über „Schriftgröße am Beamer“ größer.
+   Knöpfe und Felder sind ausgenommen: Dort verhindert touch-action:manipulation
+   (CSS) das Zoomen schon – ein preventDefault würde schnelle Tipps
+   verschlucken (zweite Memory-Karte, nächste Sprint-Antwort). */
 ["gesturestart", "gesturechange"].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 let lastTouchEnd = 0;
 document.addEventListener("touchend", e => {
   const now = Date.now();
-  if (now - lastTouchEnd < 350 && !e.target.closest("input, textarea, select")) e.preventDefault();
+  const target = e.target instanceof Element ? e.target : null;
+  if (now - lastTouchEnd < 350 && !(target && target.closest("button, a, input, textarea, select, label, [role=button], svg.pickable"))) e.preventDefault();
   lastTouchEnd = now;
 }, { passive: false });
 document.addEventListener("visibilitychange", () => {
@@ -514,7 +533,7 @@ document.addEventListener("backbutton", e => {
   e.preventDefault();
   if (!$("#dlg").hidden) { closeDialog(); return; }
   if (document.body.classList.contains("is-home")) { if (navigator.app && navigator.app.exitApp) navigator.app.exitApp(); }
-  else goHome();
+  else guardedHome();
 }, false);
 document.addEventListener("deviceready", () => {
   initShop();

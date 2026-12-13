@@ -394,6 +394,126 @@ function readQr(page, sel) {
   await page.waitForTimeout(300);
   ok(await page.isVisible(".scanner"), "Scanner-Seite öffnet");
 
+  /* ---------- Neu in 1.2 ---------- */
+  const fs2 = require("fs");
+  const pdfPages = async (clickSel, nameRe, n, label) => {
+    const [d] = await Promise.all([page.waitForEvent("download"), page.click(clickSel)]);
+    const buf = fs2.readFileSync(await d.path());
+    const pc = (buf.toString("latin1").match(/\/Type \/Page\b/g) || []).length;
+    ok(nameRe.test(d.suggestedFilename()) && buf.slice(0, 5).toString() === "%PDF-" && pc === n, `${label}: ${d.suggestedFilename()}, ${pc} Seite(n)`);
+  };
+  /* Schnelle Tipps gehen nicht verloren (Touch): zwei Memory-Karten direkt nacheinander */
+  const touch = await browser.newContext({ viewport: { width: 400, height: 860 }, hasTouch: true, isMobile: true, locale: "de-DE" });
+  const tp = await touch.newPage(); watch(tp);
+  await tp.goto(APP);
+  const mcode = await tp.evaluate(() => encodeCode({ g: 2, t: 0, a: 0, b: 0, seed: 1234 }));
+  await tp.goto(APP + "#s=" + mcode);
+  await tp.waitForTimeout(200);
+  await tp.locator(".mcard").nth(0).tap();
+  await tp.locator(".mcard").nth(1).tap();
+  ok(await tp.locator(".mcard.up, .mcard.done").count() === 2, "Zwei schnelle Tipps auf Memory-Karten zählen beide");
+  await touch.close();
+
+  /* Lehrkraft: zwei Gruppen, Zettelvorlagen frei */
+  await page.goto(APP);
+  await page.evaluate(() => { localStorage.clear(); store.set("lang", "de"); });
+  await page.goto(APP);
+  await page.click(".hometile.teach");
+  ok(await page.locator(".choose-group").count() === 2 && await page.isVisible("text=Per QR-Code") && await page.isVisible("text=Am Beamer – alle machen mit"), "Spielauswahl in zwei Gruppen: per QR-Code / am Beamer");
+  await page.click(".tpl-tile");
+  ok(!(await page.isVisible(".dlg-box")) && await page.isVisible("[data-tpl=answers10]"), "Zettelvorlagen ohne Paket und ohne Probestart");
+  await pdfPages("[data-tpl=answers10]", /Antwortzettel-10\.pdf$/, 1, "Antwortzettel 1–10 als PDF");
+  await pdfPages("[data-tpl=answers20]", /Antwortzettel-20\.pdf$/, 1, "Antwortzettel 1–20 als PDF");
+  await pdfPages("[data-tpl=bingo3]", /Bingo-leer-3x3\.pdf$/, 1, "Leere Bingo-Karten 3 × 3 als PDF");
+  await pdfPages("[data-tpl=bingo4]", /Bingo-leer-4x4\.pdf$/, 1, "Leere Bingo-Karten 4 × 4 als PDF");
+
+  /* Kopfrechen-Runde: Probestart, Aufgaben am Beamer, Auflösung, Rückfrage beim Verlassen */
+  await page.goto(APP);
+  await page.click(".hometile.teach");
+  await page.click(".gametile[data-game=runde]");
+  await page.selectOption("#fSetA", "0");
+  await page.selectOption("#fSetB", "0");
+  await page.click("text=Am Beamer starten");
+  ok(await page.isVisible("text=3 von 3"), "Kopfrechen-Runde gehört zum Paket (Probestart)");
+  await page.click("text=Probestart nutzen");
+  await page.waitForSelector("text=Los geht's");
+  await page.click("text=Los geht's");
+  await page.waitForSelector(".runde-q", { timeout: 4000 });
+  const firstQ = await page.textContent(".runde-q");
+  ok(/^1/.test(firstQ) && await page.isVisible("text=Aufgabe 1 / 5"), "Erste Aufgabe groß am Beamer: " + firstQ);
+  await page.keyboard.press("ArrowRight");
+  ok(await page.isVisible("text=Aufgabe 2 / 5"), "Pfeiltaste (Fernbedienung) blättert weiter");
+  await page.keyboard.press("ArrowLeft");
+  ok(await page.isVisible("text=Aufgabe 1 / 5"), "Pfeiltaste zurück");
+  await page.click("#btnBack");
+  ok(await page.isVisible(".dlg-box") && /Runde wird beendet/.test(await page.textContent(".dlg-box")), "„‹ Start“ fragt während der Runde nach");
+  await page.click(".dlg-box >> text=Abbrechen");
+  ok(await page.isVisible(".runde-q"), "Abbrechen: Runde läuft weiter");
+  for (let k = 0; k < 5; k++) await page.keyboard.press("ArrowRight");
+  ok(await page.isVisible("text=Stifte weg!"), "Nach der letzten Aufgabe: Auflösung wählen");
+  await page.click(".runde-motion-card button:has-text('Daumen')");
+  ok(/Daumen hoch/.test(await page.textContent(".runde-choose .intro")) && await page.evaluate(() => rundeMotion()) === "thumb", "Bewegung bei der Auflösung umstellbar: Daumen (leise)");
+  await page.click(".runde-motion-card button:has-text('Aufstehen')");
+  await page.click("text=Einzeln auflösen");
+  ok(await page.isVisible(".rule-chip.yes") && await page.isHidden(".runde-a"), "Auflösung mit Bewegungsregel, Lösung erst auf Knopfdruck");
+  await page.click("text=Lösung zeigen");
+  const ans1 = await page.textContent(".runde-a");
+  const qText = await page.textContent(".runde-text");
+  ok(ans1 && qText.startsWith(firstQ.replace(/^1/, "").replace(/ = \?$/, "")), "Lösung zur ersten Aufgabe erscheint: " + qText);
+  for (let k = 0; k < 9; k++) await page.keyboard.press("ArrowRight");
+  ok(await page.isVisible("text=Runde geschafft!"), "Runde endet mit Abschluss-Bildschirm");
+  await page.click("#btnBack");
+  ok(!(await page.isVisible(".dlg-box")) && await page.isVisible(".hometile.teach"), "Nach der Runde ohne Rückfrage zur Startseite");
+
+  /* Bingo mit Papierkarten: PDF, Spielleitung, Karte prüfen */
+  await page.evaluate(() => store.set("pro", true));
+  await page.goto(APP);
+  await page.click(".hometile.teach");
+  await page.locator(".gametile[data-game=bingo]").nth(1).click();
+  await page.selectOption("#fSetA", "0");
+  await page.click("text=Papierkarten & Spielleitung");
+  await page.selectOption("#fCards", "10");
+  await pdfPages("#btnBingoCards", /Bingokarten\.pdf$/, 3, "10 Bingo-Papierkarten als PDF (3 Seiten)");
+  const pcode = await page.evaluate(() => store.get("bingo.paperLast", {}).code);
+  ok(/^[0-9A-Z]{15}$/.test(pcode || ""), "Spielcode der gedruckten Karten gemerkt");
+  await page.click("#btnPaperLeader");
+  for (let k = 0; k < 18; k++) await page.click("text=Nächste Aufgabe ›");
+  await page.click("text=Papierkarte prüfen");
+  await page.fill(".dlg-box input", "2");
+  await page.click(".dlg-box .btn.primary");
+  await page.waitForSelector(".paper-check");
+  const verdict = await page.textContent(".paper-verdict");
+  ok(/BINGO/.test(verdict) && await page.locator(".paper-check .bcell.on").count() === 9, "Nach allen Aufgaben hat Papierkarte 2 Bingo: " + verdict);
+  await page.click(".dlg-box .btn.primary");
+  await page.click("#btnBack");
+  ok(await page.isVisible(".dlg-box"), "Spielleitung fragt vor dem Verlassen nach");
+  await page.click(".dlg-box >> text=Ja");
+  await page.waitForTimeout(100);
+  await page.click(".hometile.teach");
+  await page.locator(".gametile[data-game=bingo]").nth(1).click();
+  ok(await page.isVisible("text=Zuletzt gedruckte Karten öffnen"), "Zuletzt gedruckte Karten lassen sich wieder öffnen");
+
+  /* QR präsentieren: Lösungen passen zu dem, was die Geräte zeigen; Klassen-Timer */
+  await page.goto(APP);
+  await page.evaluate(() => screenPresent({ g: 1, t: 0, a: 0, b: 0, seed: 9876 }));
+  await page.click("text=Aufgaben & Lösungen");
+  const solFirst = await page.$$eval(".sol-rounds > div:first-child li", els => els.map(e => e.textContent));
+  await page.evaluate(() => playGame({ g: 1, t: 0, a: 0, b: 0, seed: 9876 }));
+  await page.click("text=Los geht's");
+  const shownFirst = await page.$$eval(".stmt .face-text", els => els.map(e => e.textContent));
+  ok(solFirst.length === 6 && solFirst.every((l, k) => l.includes(shownFirst[k])), "Lösungsübersicht = Rechnungen auf den Schülergeräten");
+  await page.evaluate(() => screenPresent({ g: 0, t: 0, a: 0, b: 0, seed: 9876 }));
+  await page.click(".ctimer >> text=2 min");
+  ok(/^1:5\d|^2:00/.test(await page.textContent(".ctimer-time")), "Klassen-Timer läuft");
+
+  /* Code aus einer neueren App-Version */
+  await page.goto(APP);
+  const newer = await page.evaluate(() => encodeCode({ g: 200, t: 0, a: 0, b: 0, seed: 5 }));
+  await page.goto(APP + "#s=" + newer);
+  await page.waitForTimeout(200);
+  ok(/aktualisieren/.test(await page.textContent("#toast")), "Code aus neuerer Version: Hinweis „App aktualisieren“");
+  await page.goto(APP);
+
   ok(errors.length === 0, "Keine Fehler in der Konsole" + (errors.length ? ":\n  " + errors.join("\n  ") : ""));
   await browser.close();
   console.log(fehler ? `\n${fehler} Fehler` : "\nAlles in Ordnung");

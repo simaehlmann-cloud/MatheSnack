@@ -40,7 +40,11 @@ const GAMES = [
     a: setting("set.stations", [5, 6, 8, 10], v => t("unit.stations", { n: v }), 1) }),
   game("move", "🤸", "green", { graph: false, beamerOnly: true, noSelf: true, play: playMove,
     a: setting("set.duration", [2, 3, 5], v => t("unit.minutes", { n: v }), 0),
-    b: setting("set.motion", [0, 1, 2], v => t(["set.motion.tf", "set.motion.cmp", "set.motion.mix"][v]), 0) })
+    b: setting("set.motion", [0, 1, 2], v => t(["set.motion.tf", "set.motion.cmp", "set.motion.mix"][v]), 0) }),
+  /* Neu in 1.2: Aufgaben am Beamer, alle rechnen auf dem Zettel mit */
+  game("runde", "📝", "violet", { graph: false, beamerOnly: true, noSelf: true, play: playRunde,
+    a: setting("set.tasks", [5, 10, 15, 20], v => t("unit.tasks", { n: v }), 1),
+    b: setting("set.pace", [0, 10, 20, 30, 45, 60], v => v ? t("set.pace.secs", { n: v }) : t("set.pace.manual"), 2) })
 ];
 
 function validConfig(cfg) {
@@ -78,14 +82,15 @@ function countdownThen(root, label, fn, onLeave) {
   timer = setTimeout(tick, 650);
   if (onLeave) onLeave(() => clearTimeout(timer));
 }
-function readyScreen(ctx, intro, onGo) {
+function readyScreen(ctx, intro, onGo, extra) {
   const g = GAMES[ctx.cfg.g];
   ctx.root.replaceChildren(h("div", { class: "center-stage" },
     h("div", { class: "big-icon", "aria-hidden": "true" }, g.icon),
     h("h2", null, g.name),
     g.noTopic ? null : h("p", { class: "topic-line" }, TOPICS[ctx.cfg.t].name),
     h("p", { class: "muted intro" }, intro),
-    h("button", { class: "btn primary xl", type: "button", onclick: onGo }, t("go"))));
+    h("button", { class: "btn primary xl", type: "button", onclick: onGo }, t("go")),
+    extra || null));
 }
 function promptTail(it) { return !it.fn && it.expr ? h("span", { class: "eq-tail" }, " = ?") : null; }
 
@@ -159,23 +164,32 @@ function playSprint(ctx) {
 /* =====================================================================
    Fehlersuche
    ===================================================================== */
-function playFehler(ctx) {
-  const rounds = gameSetting(ctx.cfg);
-  const pool = ctx.items(6 * rounds, { graph: true });
-  const r = makeRng(ctx.cfg.seed ^ 0xFE01);
-  let round = 0, points = 0, total = 0;
-
-  function playRound() {
-    const start = (round * 6) % Math.max(1, pool.length);
+/* Alle Runden der Fehlersuche vorab – dieselben auf jedem Gerät und in der
+   Lösungsübersicht der Lehrkraft: [[{it, isWrong, shown}, … 6], …] */
+function fehlerRounds(cfg) {
+  const rounds = gameSetting(cfg);
+  const pool = makeItems(cfg.t, makeRng(cfg.seed), 6 * rounds, { graph: true });
+  const r = makeRng(cfg.seed ^ 0xFE01);
+  const out = [];
+  for (let round = 0; round < rounds && pool.length; round++) {
+    const start = (round * 6) % pool.length;
     const set = [];
     for (let k = 0; k < 6; k++) set.push(pool[(start + k) % pool.length]);
     const nWrong = r.int(1, 3);
     const wrongIdx = new Set(r.shuffle([0, 1, 2, 3, 4, 5]).slice(0, nWrong));
+    out.push(set.map((it, k) => { const isWrong = wrongIdx.has(k); return { it, isWrong, shown: isWrong ? r.pick(it.wrong) : it.a }; }));
+  }
+  return out;
+}
+function playFehler(ctx) {
+  const rounds = gameSetting(ctx.cfg);
+  const all = fehlerRounds(ctx.cfg);
+  let round = 0, points = 0, total = 0;
+
+  function playRound() {
     const marked = new Set();
     let checked = false;
-    const cards = set.map((it, k) => {
-      const isWrong = wrongIdx.has(k);
-      const shown = isWrong ? r.pick(it.wrong) : it.a;
+    const cards = all[round].map(({ it, isWrong, shown }, k) => {
       const card = h("button", { class: "stmt", type: "button", "aria-pressed": "false" },
         h("span", { class: "stmt-mark", "aria-hidden": "true" }), statementFace(it, shown));
       card.addEventListener("click", () => {
@@ -449,14 +463,7 @@ function playBingo(ctx) {
   function check(k) {
     const called = new Set(calls.slice(0, k).map(it => it.a));
     const ok = ci => marks.has(ci) && called.has(pool[card[ci]].a);
-    const lines = [];
-    for (let i = 0; i < size; i++) {
-      lines.push([...Array(size)].map((_, j) => i * size + j));
-      lines.push([...Array(size)].map((_, j) => j * size + i));
-    }
-    lines.push([...Array(size)].map((_, j) => j * size + j));
-    lines.push([...Array(size)].map((_, j) => j * size + size - 1 - j));
-    const win = lines.find(l => l.every(ok));
+    const win = bingoLines(size).find(l => l.every(ok));
     const bad = [...marks].filter(ci => !called.has(pool[card[ci]].a));
     paint(win, bad);
     if (win) {
@@ -497,9 +504,52 @@ function playBingo(ctx) {
     soloBox, grid, h("div", { class: "center" }, bingoBtn), h("div", { class: "row center" }, soloBtn, newCard)));
 }
 
+/* Reihen, Spalten und beide Diagonalen als Zellnummern */
+function bingoLines(size) {
+  const lines = [];
+  for (let i = 0; i < size; i++) {
+    lines.push([...Array(size)].map((_, j) => i * size + j));
+    lines.push([...Array(size)].map((_, j) => j * size + i));
+  }
+  lines.push([...Array(size)].map((_, j) => j * size + j));
+  lines.push([...Array(size)].map((_, j) => j * size + size - 1 - j));
+  return lines;
+}
+/* Papierkarten: Karte Nr. k ist durch Spielcode und Nummer festgelegt und
+   jede Karte ist anders. So prüft die Spielleitung eine gedruckte Karte
+   allein über ihre Nummer – ohne Schülergeräte. */
+const BINGO_PAPER_MAX = 120;
+const bingoPaperCache = new Map();
+function bingoPaperCards(cfg) {
+  const key = encodeCode({ ...cfg, b: 0 });
+  if (bingoPaperCache.has(key)) return bingoPaperCache.get(key);
+  const { size, pool } = bingoSetup(cfg);
+  const cells = size * size, r = makeRng(cfg.seed ^ 0x9A9E5);
+  const cards = [], seen = new Set();
+  for (let tries = 0; cards.length < BINGO_PAPER_MAX && tries < BINGO_PAPER_MAX * 20; tries++) {
+    const c = r.shuffle(pool.map((_, i) => i)).slice(0, cells);
+    const k = c.slice().sort((a, b) => a - b).join(",");
+    if (seen.has(k) && tries < BINGO_PAPER_MAX * 10) continue;
+    seen.add(k); cards.push(c);
+  }
+  const out = { size, pool, cards };
+  bingoPaperCache.set(key, out);
+  return out;
+}
+/* Gedruckte Karte nach k gezogenen Aufgaben prüfen */
+function bingoPaperCheck(cfg, nr, k) {
+  const { size, pool, cards } = bingoPaperCards(cfg);
+  const card = cards[nr - 1];
+  if (!card) return null;
+  const called = new Set(bingoSetup(cfg).calls.slice(0, k).map(it => it.a));
+  const hit = card.map(pi => called.has(pool[pi].a));
+  const win = bingoLines(size).find(l => l.every(ci => hit[ci])) || null;
+  return { size, texts: card.map(pi => pool[pi].a), hit, win };
+}
+
 /* Spielleitung am Beamer: zieht die Aufgaben in fester Reihenfolge (Samen) */
 function bingoLeader(root, cfg, onLeave) {
-  const { calls } = bingoSetup(cfg);
+  const { calls, pool, size } = bingoSetup(cfg);
   let k = 0, autoTimer = null, showAll = false;
   const nr = h("div", { class: "lead-nr" });
   const big = h("div", { class: "lead-prompt" });
@@ -524,12 +574,49 @@ function bingoLeader(root, cfg, onLeave) {
     if (auto) autoTimer = setInterval(() => { if (k < calls.length) step(); else clearInterval(autoTimer); }, auto * 1000);
   });
   solBtn.addEventListener("click", () => { showAll = !showAll; list.hidden = !showAll; solBtn.textContent = showAll ? t("bingo.solutions.hide") : t("bingo.solutions.show"); });
+  /* Ergebnisse zum Eintragen in leere Bingo-Vorlagen (vor der ersten Aufgabe zeigen) */
+  const pickList = h("div", { class: "lead-pick", hidden: true },
+    h("p", { class: "muted" }, t("bingo.pick.text", { n: size * size })),
+    h("div", { class: "pick-grid" }, sortAnswers(pool.map(it => it.a)).map(a => h("span", null, a))));
+  const pickBtn = h("button", { class: "btn ghost", type: "button" }, "📋 " + t("bingo.pick.show"));
+  pickBtn.addEventListener("click", () => { pickList.hidden = !pickList.hidden; pickBtn.textContent = "📋 " + (pickList.hidden ? t("bingo.pick.show") : t("bingo.pick.hide")); });
+  const paperBtn = h("button", { class: "btn ghost", type: "button" }, "🔎 " + t("bingo.paper.check"));
+  paperBtn.addEventListener("click", () => askPaperCard(cfg, () => k));
   onLeave(() => clearInterval(autoTimer));
   keepAwake(true); onLeave(() => keepAwake(false));
+  if (typeof setGuard === "function") setGuard(() => k > 0);
   render();
   root.replaceChildren(h("div", { class: "leader" }, nr, big,
     h("div", { class: "row center" }, prev, next), h("div", { class: "row center" }, autoSel, solBtn),
-    h("p", { class: "muted center small" }, t("bingo.lead.hint")), list));
+    h("div", { class: "row center" }, paperBtn, pickBtn),
+    h("p", { class: "muted center small" }, t("bingo.lead.hint")), pickList, list));
+}
+/* Zahlen der Größe nach, sonst wie geliefert */
+function sortAnswers(list) {
+  const val = a => Number(String(a).replace(/\u202F/g, "").replace("−", "-").replace(",", "."));
+  return list.every(a => Number.isFinite(val(a))) ? list.slice().sort((x, y) => val(x) - val(y)) : list.slice();
+}
+function askPaperCard(cfg, getK) {
+  const inp = h("input", { type: "number", inputmode: "numeric", min: 1, max: BINGO_PAPER_MAX, class: "numinput", "aria-label": t("bingo.paper.nr") });
+  dialog(t("bingo.paper.check"), h("div", null, h("p", null, t("bingo.paper.ask")), inp), [
+    { label: t("cancel") },
+    { label: t("bingo.ask.check"), primary: true, action: () => {
+      const nr = Math.round(Number(inp.value));
+      if (!(nr >= 1 && nr <= BINGO_PAPER_MAX)) { toast(t("bingo.ask.range", { m: BINGO_PAPER_MAX })); return false; }
+      setTimeout(() => showPaperCard(cfg, nr, getK()), 30);
+    } }
+  ]);
+  setTimeout(() => inp.focus(), 100);
+}
+function showPaperCard(cfg, nr, k) {
+  const res = bingoPaperCheck(cfg, nr, k);
+  if (!res) return;
+  const grid = h("div", { class: "bingo paper-check size-" + res.size },
+    res.texts.map((txt, ci) => h("div", { class: "bcell" + (res.hit[ci] ? " on" : "") + (res.win && res.win.includes(ci) ? " win" : "") }, txt)));
+  if (res.win) sfx("gong");
+  dialog(t("bingo.paper.title", { n: nr }), h("div", null,
+    h("p", { class: res.win ? "paper-verdict ok" : "paper-verdict" }, res.win ? t("bingo.paper.win") : k ? t("bingo.paper.noWin", { k }) : t("bingo.paper.none")),
+    grid, h("p", { class: "muted small" }, t("bingo.paper.legend"))), [{ label: t("ok"), primary: true }]);
 }
 
 /* =====================================================================
@@ -656,7 +743,8 @@ function playSchiffe(ctx) {
   const [lo, hi] = boardRange(ctx.cfg);
   const ships = makeFleet(deviceRng(), lo, hi);
   const shots = [];
-  const board = coordBoard(lo, hi);
+  /* Antippen des Gitters wählt den Punkt vor (abgefeuert wird mit dem Knopf) */
+  const board = coordBoard(lo, hi, { onPick: (x, y) => { picker.set(x, y); board.select(x, y); } });
   const msg = h("div", { class: "shotmsg", role: "status" }, t("ships.solo.start"));
   const cnt = pill(t("ships.shots", { n: 0 })), left = pill(t("ships.left", { n: ships.length }), "good");
   const picker = coordPicker(lo, hi, null, (x, y) => {
@@ -681,7 +769,8 @@ function schiffePartner(ctx) {
   const [lo, hi] = boardRange(ctx.cfg);
   let ships = makeFleet(deviceRng(), lo, hi);
   const incoming = [], mine = [];
-  const ownBoard = coordBoard(lo, hi), oppBoard = coordBoard(lo, hi);
+  const ownBoard = coordBoard(lo, hi, { onPick: (x, y) => { ownPicker.set(x, y); ownBoard.select(x, y); } });
+  const oppBoard = coordBoard(lo, hi, { onPick: (x, y) => { oppPicker.set(x, y); sx = x; sy = y; oppBoard.select(x, y); oppMsg.textContent = t("ships.p.callNow", { p: P(x, y) }); } });
   const ownMsg = h("div", { class: "shotmsg", role: "status" }, t("ships.p.ownStart"));
   const reroll = h("button", { class: "btn ghost small", type: "button" }, t("ships.p.reroll"));
   reroll.addEventListener("click", () => { ships = makeFleet(deviceRng(), lo, hi); ownBoard.draw(ships, incoming, true); });
@@ -755,6 +844,7 @@ function schiffeLeader(root, cfg, onLeave) {
   }));
   board.draw(ships, shots, false);
   keepAwake(true); onLeave(() => keepAwake(false));
+  if (typeof setGuard === "function") setGuard(() => shots.length > 0 && fleetLeft(ships) > 0);
   root.replaceChildren(h("div", { class: "game leader-wide" }, hud(cnt, left),
     h("div", { class: "boardwrap" }, board.svg, h("div", { class: "side" }, msg, picker.el, h("div", { class: "row center" }, revealBtn, again))),
     h("p", { class: "muted center small" }, fleetHint() + " " + t("ships.noTouch"))));
@@ -785,9 +875,20 @@ function rallyeSetup(cfg) {
   });
   return { n: stations.length, word: word.slice(0, stations.length), stations };
 }
+/* Nur die letzten Rallyes behalten – sonst sammeln sich auf Klassengeräten
+   über die Jahre Hunderte Einträge an */
+function pruneRallye(current) {
+  try {
+    const order = store.get("rallye.order", []).filter(k => k !== current);
+    order.push(current);
+    while (order.length > 12) localStorage.removeItem("mathesnack." + order.shift());
+    store.set("rallye.order", order);
+  } catch (e) { /* egal */ }
+}
 function playRallye(ctx) {
   const st = rallyeSetup(ctx.cfg);
   const key = `rallye.${ctx.cfg.seed}.${ctx.cfg.t}.${ctx.cfg.a}`;
+  pruneRallye(key);
   const got = store.get(key, []);
   const station = ctx.cfg.b;
   const filled = () => got.filter(Boolean).length;
@@ -833,4 +934,5 @@ function playRallye(ctx) {
     h("p", { class: "muted center small" }, t("rallye.howto")), opts));
 }
 
-/* Move & Brain (playMove) steht in js/move.js */
+/* Move & Brain (playMove) steht in js/move.js,
+   die Kopfrechen-Runde (playRunde) in js/runde.js */

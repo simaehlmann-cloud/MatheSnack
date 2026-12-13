@@ -8,7 +8,7 @@ als Bewegungspause mit Mathe.
 Reine App für iOS und Android (Cordova), Deutsch und Englisch – offline, ohne
 Server, ohne Konto, ohne Tracking. Aufbau und Workflows folgen Drawmory.
 
-Version 1.1.0 · versionCode 10100 · iOS-Build 10100
+Version 1.2.0 · versionCode 10200 · iOS-Build 10200
 
 ## Spiele
 
@@ -23,6 +23,14 @@ Version 1.1.0 · versionCode 10100 · iOS-Build 10100
 | 🚢 Schiffe versenken | Klasse gegen Lehrkraft, allein oder zu zweit | Lehrkraft-Paket |
 | 🏃 Stationen-Rallye | QR-Karten als PDF, Lösungswort sammeln | Lehrkraft-Paket |
 | 🤸 Move & Brain | „wahr → hinter den Stuhl“, „was ist mehr → Hand hoch“, eigene Aufgaben, Animationen | Lehrkraft-Paket |
+| 📝 Kopfrechen-Runde (1.2) | Aufgaben am Beamer, alle schreiben auf dem Zettel mit, Auflösung „richtig → aufstehen“ | Lehrkraft-Paket |
+
+Die Spielauswahl der Lehrkraft ist zweigeteilt: **📱 per QR-Code** (jede/r spielt
+in der App) und **📽️ am Beamer** (ohne Schülergeräte, mit Zettel und Bewegung).
+Am Beamer gibt es zusätzlich **Bingo mit Papierkarten** (jede gedruckte Karte
+anders, Prüfung über die Kartennummer, Spielcode auf jeder Karte) und die
+**Zettelvorlagen** als PDF (Antwortzettel 1–10/1–20, leere Bingo-Karten) –
+frei, einmal drucken und kopieren.
 
 **Für Schülerinnen und Schüler ist alles kostenlos:** Jeder gescannte oder
 eingetippte Code spielt sich frei, „Selbst üben“ ebenso. Das Lehrkraft-Paket
@@ -77,9 +85,10 @@ www/                    die App (wird in die Cordova-Hülle kopiert)
   js/i18n.js            Deutsch/Englisch und mathematische Schreibweise
   js/content.js         Themen, Generatoren, Aufgabenbank DE/EN, Graphen
   js/move.js            Move & Brain: Strichfiguren-Animationen, Zeiten, eigene Aufgaben
+  js/runde.js           Kopfrechen-Runde am Beamer (Zettel, Auflösung mit Bewegung)
   js/games.js           die übrigen Spiele
   js/shop.js            Lehrkraft-Paket (In-App-Kauf) und Probestarts
-  js/pdf.js             Stationskarten als PDF
+  js/pdf.js             PDF ohne Bibliothek: Stationskarten, Bingo-Papierkarten, Zettelvorlagen
   js/teacher.js         Lehrkraft: Einstellen, QR präsentieren, Spielleitung
   js/app.js             Navigation, Startseite, Einstellungen, Scanner, Links
   js/qr.js, js/jsqr.js  QR erzeugen (aus Drawmory) und lesen (jsQR, Apache 2.0)
@@ -91,7 +100,7 @@ config.xml              Cordova-Konfiguration (iOS und Android)
 make-icons.py           erzeugt alle Icons (läuft auch in den Workflows)
 res/                    Icons, Startbild, Privacy-Manifest
 validate.js             statische Prüfung (~120 000 Prüfungen)
-smoketest.js            Ablauftest im Browser (93 Abläufe, inkl. Kauf mit Test-Store)
+smoketest.js            Ablauftest im Browser (~120 Abläufe, inkl. Kauf mit Test-Store)
 .github/workflows/      Android (APK/AAB) und iOS (TestFlight)
 TESTFLIGHT.md           Schritt für Schritt bis TestFlight
 ```

@@ -30,6 +30,7 @@ function setPro() {
   if (isPro()) return;
   store.set("pro", true);
   shop.busy = false;
+  shop.error = "";   /* z. B. „Kein Kauf gefunden“, wenn die Bestätigung erst danach kam */
   toast(t("pro.unlocked"));
   shopChanged();
 }

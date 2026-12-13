@@ -22,7 +22,7 @@ function info(msg) { console.log("✓ " + msg); }
 const index = R("www/index.html"), config = R("config.xml");
 const core = R("www/js/core.js");
 const scripts = [...index.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]).filter(s => s !== "cordova.js");
-const ORDER = ["core", "i18n", "content", "qr", "jsqr", "move", "games", "shop", "pdf", "teacher", "app"];
+const ORDER = ["core", "i18n", "content", "qr", "jsqr", "move", "runde", "games", "shop", "pdf", "teacher", "app"];
 ok(JSON.stringify(scripts) === JSON.stringify(ORDER.map(f => `js/${f}.js`)), "index.html bindet die Skripte in falscher Reihenfolge ein: " + scripts.join(", "));
 ok(index.indexOf('<script src="cordova.js"></script>') > index.indexOf("js/app.js"), "cordova.js muss nach den App-Skripten stehen");
 for (const s of scripts) {
@@ -100,13 +100,13 @@ const sandbox = {
   document: { documentElement: { lang: "de", setAttribute() {} }, createElement: () => ({ setAttribute() {}, append() {}, addEventListener() {}, classList: { add() {} }, style: {} }), createElementNS: () => ({ setAttribute() {}, append() {} }), createTextNode: () => ({}) }
 };
 vm.createContext(sandbox);
-const code = ["core", "i18n", "content", "qr", "move", "games", "shop"].map(f => R(`www/js/${f}.js`)).join("\n") +
-  "\n;this.__api = { encodeCode, decodeCode, makeRng, makeItems, TOPICS, GAMES, validConfig, bingoSetup, rallyeSetup, makeFleet, statementText, setLang, t, I18N, BANK_DE, BANK_EN, WORDS, num, QR, shareUrl, getLang: () => LANG, ANIMS, MOVE_ANIMS, MOVE_LIST_ANIMS, poseAt, moveOpts, moveOwn, moveDeck };";
+const code = ["core", "i18n", "content", "qr", "move", "runde", "games", "shop"].map(f => R(`www/js/${f}.js`)).join("\n") +
+  "\n;this.__api = { encodeCode, decodeCode, makeRng, makeItems, TOPICS, GAMES, validConfig, bingoSetup, rallyeSetup, makeFleet, statementText, setLang, t, I18N, BANK_DE, BANK_EN, WORDS, num, QR, shareUrl, getLang: () => LANG, ANIMS, MOVE_ANIMS, MOVE_LIST_ANIMS, poseAt, moveOpts, moveOwn, moveDeck, codeInfo, fehlerRounds, rundeItems, bingoPaperCards, bingoPaperCheck, bingoLines, BINGO_PAPER_MAX, CODE_VERSION, B32: typeof B32 !== \"undefined\" ? B32 : \"\" };";
 vm.runInContext(code, sandbox);
 const A = sandbox.__api;
 
 /* Übersetzungen: jeder benutzte Schlüssel in beiden Sprachen, gleiche Form */
-const src = ["app", "move", "games", "teacher", "shop", "pdf", "content"].map(f => R(`www/js/${f}.js`)).join("\n");
+const src = ["app", "move", "runde", "games", "teacher", "shop", "pdf", "content"].map(f => R(`www/js/${f}.js`)).join("\n");
 const used = new Set();
 for (const m of src.matchAll(/\bt\(\s*"([a-zA-Z0-9_.]+)"/g)) if (!m[1].endsWith(".")) used.add(m[1]);
 for (const m of src.matchAll(/t\(\[([^\]]+)\]/g)) m[1].match(/"([^"]+)"/g).forEach(x => used.add(x.slice(1, -1)));
@@ -293,6 +293,46 @@ const deck = A.moveDeck([1, 2, 3], A.makeRng(5));
 const drawn = [...Array(30)].map(deck);
 ok(drawn.every((v, i) => i === 0 || v !== drawn[i - 1]) && [0, 3, 6].every(i => new Set(drawn.slice(i, i + 3)).size === 3), "Move & Brain: Stapel wiederholt Aufgaben zu früh");
 info(`Move & Brain: ${Object.keys(A.ANIMS).length} Animationen, ${A.MOVE_LIST_ANIMS.length} Bewegungsaufträge, Einstellungen robust`);
+
+/* Neu in 1.2: Kopfrechen-Runde, Papier-Bingo, Fehlersuche-Lösungen, Codes neuerer Versionen */
+const gIdx = k => A.GAMES.findIndex(g => g.key === k);
+ok(gIdx("runde") === A.GAMES.length - 1 && gIdx("move") === 8, "Neue Spiele nur hinten anfügen (Spielcodes!)");
+for (let ti = 0; ti < A.TOPICS.length; ti++) for (const a of [0, 1, 2, 3]) {
+  const cfg = { g: gIdx("runde"), t: ti, a, b: 2, seed: 4242 + ti };
+  const list = A.rundeItems(cfg);
+  const want = A.GAMES[gIdx("runde")].a.values[a];
+  ok(list.length >= Math.min(want, 10), `Kopfrechen-Runde ${A.TOPICS[ti].k}: nur ${list.length} von ${want} Aufgaben`);
+  ok(list.every(it => it.q && !it.fn && !it.mcOnly), `Kopfrechen-Runde ${A.TOPICS[ti].k}: Graph- oder Auswahlaufgabe auf dem Zettel`);
+}
+let paperChecks = 0;
+for (let ti = 0; ti < A.TOPICS.length; ti++) for (const a of [0, 1]) {
+  const cfg = { g: gIdx("bingo"), t: ti, a, b: 0, seed: 777 + ti * 13 };
+  const P1 = A.bingoPaperCards(cfg), P2 = A.bingoPaperCards({ ...cfg });
+  ok(P1.cards.length === A.BINGO_PAPER_MAX, `Papier-Bingo ${A.TOPICS[ti].k}: nur ${P1.cards.length} Karten`);
+  const keys = new Set(P1.cards.slice(0, 60).map(c => c.slice().sort((x, y) => x - y).join(",")));
+  ok(keys.size === 60, `Papier-Bingo ${A.TOPICS[ti].k}: unter den ersten 60 Karten gibt es gleiche`);
+  ok(JSON.stringify(P1.cards[4]) === JSON.stringify(P2.cards[4]), "Papier-Bingo: Karte hängt nicht nur vom Code ab");
+  ok(P1.cards.every(c => c.length === P1.size * P1.size && new Set(c).size === c.length), "Papier-Bingo: Karte mit doppelten Feldern");
+  /* Nach allen Ziehungen hat jede Karte Bingo, vor der ersten keine */
+  for (const nr of [1, 17, 60]) {
+    const all = A.bingoPaperCheck(cfg, nr, 999), none = A.bingoPaperCheck(cfg, nr, 0);
+    ok(all && all.win && all.hit.every(Boolean) && none && !none.win && !none.hit.some(Boolean), `Papier-Bingo ${A.TOPICS[ti].k}: Karte ${nr} wird falsch geprüft`);
+    paperChecks++;
+  }
+}
+ok(A.bingoPaperCheck({ g: gIdx("bingo"), t: 0, a: 0, b: 0, seed: 1 }, A.BINGO_PAPER_MAX + 1, 5) === null, "Papier-Bingo: unbekannte Kartennummer");
+ok(A.bingoLines(3).length === 8 && A.bingoLines(4).length === 10, "Bingo: Reihen, Spalten, Diagonalen");
+/* Fehlersuche: 1–3 falsche je Runde, falsche zeigen wirklich eine Fehlantwort */
+for (let seed = 1; seed <= 40; seed++) {
+  const rounds = A.fehlerRounds({ g: gIdx("fehler"), t: seed % A.TOPICS.length, a: 2, b: 0, seed });
+  ok(rounds.length === 8 && rounds.every(r => r.length === 6 && r.filter(c => c.isWrong).length >= 1 && r.filter(c => c.isWrong).length <= 3), "Fehlersuche: Rundenaufbau falsch");
+  ok(rounds.every(r => r.every(c => c.isWrong ? c.it.wrong.includes(c.shown) : c.shown === c.it.a)), "Fehlersuche: gezeigte Antworten falsch");
+}
+/* Codes einer neueren App-Version: Prüfsumme stimmt, Spiel unbekannt → „bitte aktualisieren“ */
+const enc = A.encodeCode({ g: 200, t: 0, a: 0, b: 0, seed: 12345 });
+ok(A.decodeCode(enc) === null && A.codeInfo(enc).reason === "update", "Code mit unbekanntem Spiel sollte „App aktualisieren“ melden");
+ok(A.codeInfo("ABCDE-FGHJK-MNPQR").reason === "bad", "Tippfehler-Code sollte „stimmt nicht“ melden");
+info(`1.2: Kopfrechen-Runde für alle Themen, Papier-Bingo (${paperChecks} Kartenprüfungen), Fehlersuche-Lösungen, Codes neuerer Versionen`);
 
 /* Bezahlgrenze */
 const free = A.GAMES.filter(g => g.free).map(g => g.key).sort().join(",");
