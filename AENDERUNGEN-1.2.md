@@ -1,6 +1,6 @@
 # MatheSnack 1.2.0 – Änderungen
 
-Version 1.2.0 · versionCode 10200 · iOS-Build 10200
+Version 1.2.0 · versionCode 10200 · iOS-Build 10201
 
 ## Neu: zwei Wege für die Klasse
 
@@ -68,6 +68,14 @@ Die Spielauswahl der Lehrkraft hat jetzt zwei Gruppen:
    die letzten 12 Rallyes gespeichert.
 8. **Schiffe versenken (allein/zu zweit):** Man kann jetzt auch direkt ins
    Koordinatensystem tippen, nicht nur +/−.
+
+9. **QR-Code auf dem iPad im Hochformat (seit 1.1):** Bei Fensterbreiten zwischen
+   801 und etwa 960 px (iPad, iPad Air, iPad Pro 11″ hochkant) lief der QR-Code
+   links aus dem Bild. Jetzt stehen QR-Code und Infos dort untereinander. Ab
+   981 px stehen sie nebeneinander, und der QR-Code wird so verkleinert, dass
+   beides passt. Geprüft habe ich 13 Bildschirmgrößen vom iPhone SE bis Full HD.
+   Außerdem habe ich alle 29 Bildschirme der App bei 5 Größen auf Deutsch und
+   Englisch auf Überlauf geprüft (Build 10201).
 
 ## Technik
 - Neue Datei `www/js/runde.js`. Sie wird vor `games.js` geladen.

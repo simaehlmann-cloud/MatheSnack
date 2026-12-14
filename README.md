@@ -8,7 +8,7 @@ als Bewegungspause mit Mathe.
 Reine App für iOS und Android (Cordova), Deutsch und Englisch – offline, ohne
 Server, ohne Konto, ohne Tracking. Aufbau und Workflows folgen Drawmory.
 
-Version 1.2.0 · versionCode 10200 · iOS-Build 10200
+Version 1.2.0 · versionCode 10200 · iOS-Build 10201
 
 ## Spiele
 

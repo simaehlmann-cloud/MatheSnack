@@ -386,9 +386,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
 /* QR präsentieren */
 .present{display:grid;grid-template-columns:minmax(0,auto) minmax(260px,1fr);gap:24px;align-items:center}
-@media (max-width:800px){.present{grid-template-columns:1fr}}
+@media (max-width:980px){.present{grid-template-columns:1fr}}
 .present-qr{background:#fff;border-radius:var(--r);padding:10px;box-shadow:var(--shadow);justify-self:center}
 .present-qr .qrcanvas{display:block;width:min(72vh,86vw,640px);height:auto;image-rendering:pixelated}
+/* Zwei Spalten: QR-Code nur so breit, dass die Infospalte (mind. 260 px) daneben passt –
+   sonst lief er auf iPads im Hochformat (820–834 px) links aus dem Bild */
+@media (min-width:981px){.present-qr .qrcanvas{width:min(72vh,640px,calc(100vw - 380px))}}
 .present-game{font-size:calc(clamp(26px,3.5vw,40px) * var(--beam));font-weight:900}
 .present-topic{font-size:calc(clamp(20px,2.4vw,28px) * var(--beam));font-weight:700;color:var(--ink)}
 .present-set{color:var(--muted);font-size:18px;margin-top:4px}

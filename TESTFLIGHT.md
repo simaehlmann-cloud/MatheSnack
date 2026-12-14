@@ -170,9 +170,13 @@ Vor jedem weiteren Upload `ios-CFBundleVersion` in der `config.xml` anheben
 > a QR code; students scan it and play on their own device. No account, no
 > server, no data collection. Students never see purchase offers – playing a
 > scanned game is always free. The "Teacher Pack" (non-consumable in-app
-> purchase) unlocks six additional class games for teachers; three trial
+> purchase) unlocks seven additional class games for teachers; three trial
 > starts per game are included. To test: tap "Game for the class" →
-> "Dominoes" → "Show QR code". The purchase screen is also under Settings
+> "Dominoes" → "Show QR code". New in 1.2: under "Game for the class" →
+> "On the projector" there is the "Mental Maths Round" and "Bingo with paper
+> cards" (both in the Teacher Pack, three trial starts each) and free
+> "Printable sheets" (PDF answer sheets and blank bingo cards). These modes
+> need no student devices. The purchase screen is also under Settings
 > (gear icon) → "View Teacher Pack", including "Restore purchases". The camera
 > is used only to read QR codes on-device. The app is available in German
 > and English (flags on the home screen).

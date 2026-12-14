@@ -15,22 +15,22 @@ MatheSnack
 
 **Untertitel**
 ```
-Mathe-Spiele per QR-Code
+Mathe-Spiele: QR-Code & Beamer
 ```
 
 **Werbetext**
 ```
-Fünf Minuten Mathe zum Stundenbeginn: QR-Code zeigen, die Klasse spielt sofort – ohne Konto, ohne Werbung, ohne Datensammlung.
+Fünf Minuten Mathe zum Stundenbeginn: per QR-Code in der App oder am Beamer mit Zettel und Bewegung – ohne Konto, ohne Werbung, ohne Datensammlung.
 ```
 
 **Schlüsselwörter**
 ```
-kopfrechnen,einmaleins,unterricht,lehrer,schule,klasse,stundeneinstieg,bewegung,bingo,domino,quiz
+kopfrechnen,einmaleins,unterricht,lehrer,schule,klasse,stundeneinstieg,bewegung,bingo,domino,beamer
 ```
 
 **Beschreibung**
 ```
-MatheSnack bringt Schwung in den Stundenbeginn. Die Lehrkraft wählt ein Spiel und ein Thema, zeigt den QR-Code am Beamer – und die Klasse scannt und spielt sofort auf den eigenen Geräten. Alle bekommen dieselben Aufgaben.
+MatheSnack bringt Schwung in den Stundenbeginn – auf zwei Wegen: Die Lehrkraft zeigt einen QR-Code am Beamer, die Klasse scannt und spielt sofort auf den eigenen Geräten, alle mit denselben Aufgaben. Oder alle machen ganz ohne Schülergeräte mit: Aufgaben am Beamer, Antworten auf dem Zettel, Auflösung mit Bewegung.
 
 PER QR-CODE – JEDE/R SPIELT IN DER APP
 • Kopfrechen-Sprint – so viele Aufgaben wie möglich, bevor die Zeit abläuft
@@ -59,7 +59,7 @@ DATENSCHUTZ
 • Schülergerät-Modus mit PIN für Klassen-iPads
 
 FÜR LEHRKRÄFTE
-Kopfrechen-Sprint, Fehlersuche und Memory sind für die Klasse kostenlos. Das Lehrkraft-Paket (einmaliger Kauf) schaltet alle weiteren Klassenspiele frei; jedes lässt sich vorher dreimal ausprobieren. Mit der Familienfreigabe gilt der Kauf auch auf deinen anderen Geräten.
+Kopfrechen-Sprint, Fehlersuche und Memory sind für die Klasse kostenlos, die Zettelvorlagen ebenso. Das Lehrkraft-Paket (einmaliger Kauf) schaltet alle weiteren Klassenspiele frei; jedes lässt sich vorher dreimal ausprobieren. Mit der Familienfreigabe gilt der Kauf auch auf deinen anderen Geräten.
 
 Zum Üben ohne Code sind die Spiele unter „Selbst üben“ für alle kostenlos.
 
@@ -84,22 +84,22 @@ MatheSnack
 
 **Subtitle**
 ```
-Maths warm-ups via QR code
+Maths warm-ups: QR & projector
 ```
 
 **Promotional text**
 ```
-Five minutes of maths to start the lesson: show a QR code and the class plays straight away – no account, no ads, no data collection.
+Five minutes of maths to start the lesson: via QR code in the app or on the projector with paper and movement – no account, no ads, no data collection.
 ```
 
 **Keywords**
 ```
-mental maths,times tables,classroom,teacher,school,lesson starter,warm up,bingo,dominoes,quiz,math
+mental maths,times tables,classroom,teacher,school,lesson starter,warm up,bingo,dominoes,projector
 ```
 
 **Description**
 ```
-MatheSnack gets your lesson off to a lively start. The teacher picks a game and a topic and shows the QR code on the projector – the class scans it and plays straight away on their own devices. Everyone gets the same questions.
+MatheSnack gets your lesson off to a lively start – in two ways: the teacher shows a QR code on the projector, and the class scans it and plays straight away on their own devices, everyone with the same questions. Or everyone joins in with no student devices at all: questions on the projector, answers on paper, solutions with movement.
 
 VIA QR CODE – EVERYONE PLAYS IN THE APP
 • Mental Maths Sprint – as many questions as possible before time runs out
@@ -128,7 +128,7 @@ PRIVACY
 • Student device mode with a PIN for class iPads
 
 FOR TEACHERS
-Mental Maths Sprint, Spot the Mistake and Memory are free for the class. The Teacher Pack (one-time purchase) unlocks all other class games; each can be tried three times first. With Family Sharing, the purchase also works on your other devices.
+Mental Maths Sprint, Spot the Mistake and Memory are free for the class, and so are the printable sheets. The Teacher Pack (one-time purchase) unlocks all other class games; each can be tried three times first. With Family Sharing, the purchase also works on your other devices.
 
 For practice without a code, the games under “Practise” are free for everyone.
 
@@ -150,6 +150,7 @@ MatheSnack is available in German and English, in light and dark mode.
 • QR-Code präsentieren: Aufgaben & Lösungen zum Besprechen, Zeit für die Klasse
 • Spielauswahl übersichtlicher: per QR-Code oder am Beamer
 • Schnelles Tippen in Sprint und Memory geht nicht mehr verloren
+• iPad im Hochformat: Der QR-Code wird wieder vollständig angezeigt
 • Weitere Verbesserungen und Fehlerbehebungen
 ```
 
@@ -161,6 +162,7 @@ MatheSnack is available in German and English, in light and dark mode.
 • Presenting a QR code: questions & solutions for discussion, class timer
 • Clearer game choice: via QR code or on the projector
 • Fast taps in Sprint and Memory are no longer lost
+• iPad in portrait: the QR code is shown in full again
 • Further improvements and bug fixes
 ```
 
@@ -172,4 +174,11 @@ Im Ordner `store-screenshots/` (nicht Teil der App):
 - `ipad-de-1…6.png`, `ipad-en-1…6.png` – 2064 × 2752 (iPad 13″)
 
 Reihenfolge wie nummeriert. Apple skaliert sie für kleinere Geräte selbst.
-App-Vorschau-Videos sind freiwillig.
+Stand 1.2: Die Bilder 4–6 zeigen die neuen Beamer-Funktionen (Kopfrechen-Runde,
+Bingo mit Papierkarten, Zettelvorlagen).
+
+App-Vorschau-Videos (freiwillig, je Sprache bis zu 3; 28 s, echte Bildschirmaufnahmen):
+- `MatheSnack-Vorschau-iphone-de.mp4` / `-en.mp4` – 886 × 1920
+- `MatheSnack-Vorschau-ipad-de.mp4` / `-en.mp4` – 1200 × 1600
+
+Das Titelbild (Poster Frame) legt App Store Connect standardmäßig bei Sekunde 5 fest.
